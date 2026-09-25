@@ -1,0 +1,728 @@
+{
+  "name": "Iteration 2 Sub-Workflow: Anhang-Prüfung",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1616,
+        112
+      ],
+      "id": "a7c25ac7-d726-439f-b80e-132539d504da",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "images": {
+          "values": [
+            {}
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=Du bist ein präziser Daten-Extraktor. Deine einzige Aufgabe ist es, Screenshots objektiv zu beschreiben und fremdsprachige Inhalte auf Deutsch zu übersetzen. Du bewertest NICHTS.\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text zurück:\n{\"bild_inhalt\": \"Beschreibe in 2-3 Sätzen detailliert, was auf dem Bild zu sehen ist. Nenne konkret die erkannten Spalten, Kategorien oder Überschriften auf Deutsch.\"}"
+            },
+            {
+              "content": "=Feststellung (Der Mangel): \"{{ $json.Feststellung }}\"\nGeforderte Maßnahme (Das Soll): \"{{ $json.Geforderte_Massnahme }}\"\nAntwort des Fachbereichs: \"{{ $json.Antwort_Fachbereich }}\"\nAnalysiere das Bild und gib mir exakt das geforderte JSON zurück."
+            },
+            {
+              "type": "image",
+              "imageType": "base64"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 350,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        160,
+        224
+      ],
+      "id": "bb5ddc03-e705-4e77-a7ee-a1bd09f91019",
+      "name": "Agent V: Nachweise analysieren",
+      "credentials": {
+        "openAiApi": {
+          "id": "j8WtbVIvj6xYUb1K",
+          "name": "Lokal - Vision (8081)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "images": {
+          "values": [
+            {}
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Du bist ein forensischer Datenschutz-Bildanalyst (DSGVO). Deine EINZIGE Aufgabe ist es, ALLE Bilder die vorhanden sind Pixel für Pixel auf zwei Dinge zu scannen:\n1. Sind menschliche Körperteile (Gesichter, Personen, Hände) abgebildet?\n2. Sind sensible Texte, wie Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern sichtbar?\nFiktive Namen oder Platzhalter Namen sind KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text oder Markdown:\n{\"menschen_sichtbar\": true/false, \"text_pii_sichtbar\": true/false, \"grund\": \"Maximal 1 Satz. Präzise und kurz.\"}\n\nWICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze.\n\n"
+            },
+            {
+              "content": "> Analysiere dieses Bild streng auf PII und antworte nur mit dem geforderten JSON."
+            },
+            {
+              "type": "image",
+              "imageType": "base64"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 350,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -448,
+        208
+      ],
+      "id": "3623d7cb-ef58-4c36-aa8d-23039f4b94f4",
+      "name": "Agent A: PII-Scanner (Bild)",
+      "credentials": {
+        "openAiApi": {
+          "id": "j8WtbVIvj6xYUb1K",
+          "name": "Lokal - Vision (8081)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "abd9a0dc-00ba-48b4-848d-ad0377fac8d5",
+              "leftValue": "={{ $json.is_pii_escalation }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -160,
+        208
+      ],
+      "id": "64822510-ac4f-40f0-8cfe-ccc3fef917f7",
+      "name": "If: PII im Bild?"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Checkpoint Bilddaten').item.json.final_image_path }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        224
+      ],
+      "id": "8a710145-eca0-495d-8165-34ef26c0cf2b",
+      "name": "Bildaten für Agent V laden"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1e7dc6d9-75eb-4d74-97c2-a84605d37eb1",
+              "name": "final_image_path",
+              "value": "={{ $binary.data.directory }}/{{ $binary.data.fileName }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -656,
+        64
+      ],
+      "id": "ec3e4282-0d5e-4d9b-9af0-55ea8752d323",
+      "name": "Checkpoint Bilddaten"
+    },
+    {
+      "parameters": {
+        "jsCode": "let globalPiiFound = false;\n// Standardmäßig merken wir uns das erste Item für den Fallback\nlet eskalationsItem = $input.first().json; \n\n// 1. Iteriere über ALLE eingehenden Bilder/Seiten (z.B. deine 7 Items)\nfor (let i = 0; i < $input.all().length; i++) {\n    const item = $input.all()[i];\n    let rawText = item.json.output?.[0]?.content?.[0]?.text || \"\";\n    \n    // Fallback: Markdown-Artefakte entfernen, falls die KI welche mitsendet\n    let cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\n    \n    try {\n        // Wandle den String in ein echtes JSON-Objekt um\n        let parsed = JSON.parse(cleanText);\n        \n        // Harte, typensichere Prüfung auf true\n        if (parsed.menschen_sichtbar === true || parsed.text_pii_sichtbar === true) {\n            globalPiiFound = true;\n            // WICHTIG: Wir überschreiben das Eskalations-Item mit exakt der Seite, die PII enthält!\n            eskalationsItem = item.json;\n            // Wir speichern uns die exakte Seite zur Fehlersuche ab\n            eskalationsItem.pii_fundort_seite = i + 1;\n            break; // Sobald ein PII-Fund vorliegt, stoppen wir die Schleife\n        }\n    } catch (error) {\n        // Ignorieren. Wenn das JSON kaputt ist, werfen wir keinen Fehler, \n        // sondern behandeln es als false, um den Prozess nicht abstürzen zu lassen.\n    }\n}\n\n// 2. Routing-Logik für die If-Node vorbereiten\nif (globalPiiFound) {\n    eskalationsItem.is_pii_escalation = true;\n    return [{ json: eskalationsItem }];\n} else {\n    // Wenn alles sauber ist, geben wir alle Items für Agent V weiter\n    return $input.all().map(item => {\n        item.json.is_pii_escalation = false;\n        return item;\n    });\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        208
+      ],
+      "id": "59343041-67b1-42ec-b94a-847fb33f01ea",
+      "name": "PII Aggregator"
+    },
+    {
+      "parameters": {
+        "command": "=python3 /Users/kopton/.n8n-files/Prototyp/pdf_to_images.py \"{{ $binary.data.directory }}/{{ $binary.data.fileName }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -1152,
+        160
+      ],
+      "id": "ff988a67-1a42-4d2f-b9f9-15d158228bb1",
+      "name": "Run: pdf_to_images.py"
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed = JSON.parse($input.first().json.stdout);\nreturn parsed.image_paths.map(path => ({\n    json: { ...$input.first().json, image_path: path }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -976,
+        160
+      ],
+      "id": "45bb6821-0374-48eb-8f8a-61ebb6223d5e",
+      "name": "Parse"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.image_path }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -832,
+        160
+      ],
+      "id": "c7100985-6a27-4f4c-a4d7-17501229cfa6",
+      "name": "Read Nachweise"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "23776d87-b1b4-4a57-94df-07a786be94fe",
+              "name": "=anhang_text",
+              "value": "=SYSTEM-WARNUNG: Die Datei {{ $binary.data.fileName }} hat ein nicht unterstütztes Format und konnte nicht visuell analysiert werden.",
+              "type": "string"
+            },
+            {
+              "id": "16c7451f-a57d-4b27-9053-eab727740355",
+              "name": "=unlesbares_format",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1152,
+        496
+      ],
+      "id": "b0884d42-4ffd-424a-89d2-761a80aa4bce",
+      "name": "Status: Unlesbares Format"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Wir nutzen die native n8n-Helper-Funktion, um den Binär-Puffer sicher zu laden.\n// Die '0' steht für das erste Item, 'data' ist der Name deines Binärfeldes.\nconst binaryBuffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n\n// 2. Wir wandeln den reinen Buffer direkt in einen UTF-8 Klartext-String um.\nconst textInhalt = binaryBuffer.toString('utf8');\n\n// 3. Wir übergeben das bestehende JSON und hängen unseren extrahierten Text an.\nreturn [{\n    json: {\n        ...$input.first().json,\n        text_inhalt: textInhalt\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1152,
+        320
+      ],
+      "id": "8d9ea107-6f13-4769-a1c2-b96b6f39fab4",
+      "name": "Code: TXT decodieren"
+    },
+    {
+      "parameters": {
+        "images": {
+          "values": [
+            {}
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text.\nZu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII.\nGenauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück:\n{\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
+            },
+            {
+              "content": "=Prüfe diesen Dateiinhalt auf PII:\n{{ $json.text_inhalt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -976,
+        320
+      ],
+      "id": "dfdf8100-6947-4400-b689-42d8dec280e6",
+      "name": "Agent A: PII-Scanner (TXT-Anhang)",
+      "credentials": {
+        "openAiApi": {
+          "id": "MlIbFGA9QJNahPEC",
+          "name": "Lokal - Reasoning (8080)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b84798b9-67bd-4ccf-baee-c26ef65f8fb9",
+              "leftValue": "={{ $json.output[0].content[0].text }}",
+              "rightValue": "\"pii_gefunden\": true",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -832,
+        320
+      ],
+      "id": "7ba261e8-ebfc-425f-b0dc-14daede47cb1",
+      "name": "If: PII in TXT?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "28cc0832-2853-4c1e-9f56-02f03e2257e9",
+              "name": "Entscheidung",
+              "value": "Eskaliert (PII im Anhang)",
+              "type": "string"
+            },
+            {
+              "id": "6c46c92b-708e-4a21-bf4c-d2dd1f43a110",
+              "name": "Confidence_Score",
+              "value": "0",
+              "type": "string"
+            },
+            {
+              "id": "0a939d1b-3c10-4e1c-b69f-e324b0a26774",
+              "name": "Begruendung",
+              "value": "=Abbruch durch PII-Scanner: {{ JSON.parse($json.output[0].content[0].text).grund }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9acdf953-f224-4f5f-b87d-49b27b811dac",
+      "name": "Status: PII Anhang"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dfab6220-acd0-434e-abbf-32db589e0de0",
+              "name": "[Text-Nachweis]:",
+              "value": "={{ $('Code: TXT decodieren').first().json.text_inhalt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -656,
+        384
+      ],
+      "id": "a85cb290-c6d3-4eb0-889d-d3237bd3e6fa",
+      "name": "Status: Text-Nachweis"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $binary.data?.mimeType || '' }}",
+                    "rightValue": "image",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "48c36cdb-3aa2-4332-8707-4fcced5c58cd"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "67207c8a-56c4-4313-9b6f-43269be433d2",
+                    "leftValue": "={{ $binary.data?.mimeType || '' }}",
+                    "rightValue": "pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2f6e79d6-b677-433b-a334-3c0af48e04e6",
+                    "leftValue": "={{ $binary.data?.mimeType || '' }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1360,
+        80
+      ],
+      "id": "893dff52-cb05-4f31-aca7-ed87688de3d1",
+      "name": "Welches Dateiformat?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d6bcb5a9-89bc-43cd-a403-efb871845081",
+              "name": "anhang_text",
+              "value": "=[Bild-Nachweis]: {{ $json.output[0].content[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        352
+      ],
+      "id": "0fa36aa5-3db4-47d3-a4e0-e834c23fb893",
+      "name": "Bild-Nachweis formatieren"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Welches Dateiformat?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent V: Nachweise analysieren": {
+      "main": [
+        [
+          {
+            "node": "Bild-Nachweis formatieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent A: PII-Scanner (Bild)": {
+      "main": [
+        [
+          {
+            "node": "PII Aggregator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: PII im Bild?": {
+      "main": [
+        [
+          {
+            "node": "Status: PII Anhang",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bildaten für Agent V laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bildaten für Agent V laden": {
+      "main": [
+        [
+          {
+            "node": "Agent V: Nachweise analysieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkpoint Bilddaten": {
+      "main": [
+        [
+          {
+            "node": "Agent A: PII-Scanner (Bild)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PII Aggregator": {
+      "main": [
+        [
+          {
+            "node": "If: PII im Bild?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run: pdf_to_images.py": {
+      "main": [
+        [
+          {
+            "node": "Parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse": {
+      "main": [
+        [
+          {
+            "node": "Read Nachweise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Nachweise": {
+      "main": [
+        [
+          {
+            "node": "Checkpoint Bilddaten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code: TXT decodieren": {
+      "main": [
+        [
+          {
+            "node": "Agent A: PII-Scanner (TXT-Anhang)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent A: PII-Scanner (TXT-Anhang)": {
+      "main": [
+        [
+          {
+            "node": "If: PII in TXT?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If: PII in TXT?": {
+      "main": [
+        [
+          {
+            "node": "Status: PII Anhang",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status: Text-Nachweis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Welches Dateiformat?": {
+      "main": [
+        [
+          {
+            "node": "Checkpoint Bilddaten",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run: pdf_to_images.py",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code: TXT decodieren",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status: Unlesbares Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cadc3fed-53e2-4348-beeb-56330fe36e1f",
+  "meta": {
+    "instanceId": "53a730b83a5dc06a07b3ed6bf806c78562b2b09bce0b951735f191743880a459"
+  },
+  "nodeGroups": [],
+  "id": "ODap1GDrRUxFFC0U",
+  "tags": []
+}
