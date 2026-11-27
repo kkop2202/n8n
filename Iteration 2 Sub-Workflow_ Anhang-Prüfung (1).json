@@ -8,107 +8,11 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.2,
       "position": [
-        -1616,
-        112
+        -224,
+        0
       ],
-      "id": "a7c25ac7-d726-439f-b80e-132539d504da",
+      "id": "4f1e463d-8b15-4b71-89da-cdf5d0ed9032",
       "name": "When Executed by Another Workflow"
-    },
-    {
-      "parameters": {
-        "images": {
-          "values": [
-            {}
-          ]
-        },
-        "modelId": {
-          "__rl": true,
-          "value": "=",
-          "mode": "id"
-        },
-        "responses": {
-          "values": [
-            {
-              "role": "system",
-              "content": "=Du bist ein präziser Daten-Extraktor. Deine einzige Aufgabe ist es, Screenshots objektiv zu beschreiben und fremdsprachige Inhalte auf Deutsch zu übersetzen. Du bewertest NICHTS.\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text zurück:\n{\"bild_inhalt\": \"Beschreibe in 2-3 Sätzen detailliert, was auf dem Bild zu sehen ist. Nenne konkret die erkannten Spalten, Kategorien oder Überschriften auf Deutsch.\"}"
-            },
-            {
-              "content": "=Feststellung (Der Mangel): \"{{ $json.Feststellung }}\"\nGeforderte Maßnahme (Das Soll): \"{{ $json.Geforderte_Massnahme }}\"\nAntwort des Fachbereichs: \"{{ $json.Antwort_Fachbereich }}\"\nAnalysiere das Bild und gib mir exakt das geforderte JSON zurück."
-            },
-            {
-              "type": "image",
-              "imageType": "base64"
-            }
-          ]
-        },
-        "builtInTools": {},
-        "options": {
-          "maxTokens": 350,
-          "temperature": 0.1
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 2.3,
-      "position": [
-        160,
-        224
-      ],
-      "id": "bb5ddc03-e705-4e77-a7ee-a1bd09f91019",
-      "name": "Agent V: Nachweise analysieren",
-      "credentials": {
-        "openAiApi": {
-          "id": "j8WtbVIvj6xYUb1K",
-          "name": "Lokal - Vision (8081)"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "images": {
-          "values": [
-            {}
-          ]
-        },
-        "modelId": {
-          "__rl": true,
-          "value": "=",
-          "mode": "id"
-        },
-        "responses": {
-          "values": [
-            {
-              "role": "system",
-              "content": "Du bist ein forensischer Datenschutz-Bildanalyst (DSGVO). Deine EINZIGE Aufgabe ist es, ALLE Bilder die vorhanden sind Pixel für Pixel auf zwei Dinge zu scannen:\n1. Sind menschliche Körperteile (Gesichter, Personen, Hände) abgebildet?\n2. Sind sensible Texte, wie Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern sichtbar?\nFiktive Namen oder Platzhalter Namen sind KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text oder Markdown:\n{\"menschen_sichtbar\": true/false, \"text_pii_sichtbar\": true/false, \"grund\": \"Maximal 1 Satz. Präzise und kurz.\"}\n\nWICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze.\n\n"
-            },
-            {
-              "content": "> Analysiere dieses Bild streng auf PII und antworte nur mit dem geforderten JSON."
-            },
-            {
-              "type": "image",
-              "imageType": "base64"
-            }
-          ]
-        },
-        "builtInTools": {},
-        "options": {
-          "maxTokens": 350,
-          "temperature": 0
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 2.3,
-      "position": [
-        -448,
-        208
-      ],
-      "id": "3623d7cb-ef58-4c36-aa8d-23039f4b94f4",
-      "name": "Agent A: PII-Scanner (Bild)",
-      "credentials": {
-        "openAiApi": {
-          "id": "j8WtbVIvj6xYUb1K",
-          "name": "Lokal - Vision (8081)"
-        }
-      }
     },
     {
       "parameters": {
@@ -138,10 +42,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -160,
-        208
+        1392,
+        96
       ],
-      "id": "64822510-ac4f-40f0-8cfe-ccc3fef917f7",
+      "id": "00079a28-aa6f-4722-97e3-fa131ef7ee6f",
       "name": "If: PII im Bild?"
     },
     {
@@ -152,10 +56,10 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        0,
-        224
+        1552,
+        112
       ],
-      "id": "8a710145-eca0-495d-8165-34ef26c0cf2b",
+      "id": "8fdf4cf5-d0e4-4291-9c24-d3d6f5b31eba",
       "name": "Bildaten für Agent V laden"
     },
     {
@@ -176,36 +80,36 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -656,
-        64
+        736,
+        -48
       ],
-      "id": "ec3e4282-0d5e-4d9b-9af0-55ea8752d323",
+      "id": "c9bd7b11-e08f-49a8-a9b0-1441f2246605",
       "name": "Checkpoint Bilddaten"
     },
     {
       "parameters": {
-        "jsCode": "let globalPiiFound = false;\n// Standardmäßig merken wir uns das erste Item für den Fallback\nlet eskalationsItem = $input.first().json; \n\n// 1. Iteriere über ALLE eingehenden Bilder/Seiten (z.B. deine 7 Items)\nfor (let i = 0; i < $input.all().length; i++) {\n    const item = $input.all()[i];\n    let rawText = item.json.output?.[0]?.content?.[0]?.text || \"\";\n    \n    // Fallback: Markdown-Artefakte entfernen, falls die KI welche mitsendet\n    let cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\n    \n    try {\n        // Wandle den String in ein echtes JSON-Objekt um\n        let parsed = JSON.parse(cleanText);\n        \n        // Harte, typensichere Prüfung auf true\n        if (parsed.menschen_sichtbar === true || parsed.text_pii_sichtbar === true) {\n            globalPiiFound = true;\n            // WICHTIG: Wir überschreiben das Eskalations-Item mit exakt der Seite, die PII enthält!\n            eskalationsItem = item.json;\n            // Wir speichern uns die exakte Seite zur Fehlersuche ab\n            eskalationsItem.pii_fundort_seite = i + 1;\n            break; // Sobald ein PII-Fund vorliegt, stoppen wir die Schleife\n        }\n    } catch (error) {\n        // Ignorieren. Wenn das JSON kaputt ist, werfen wir keinen Fehler, \n        // sondern behandeln es als false, um den Prozess nicht abstürzen zu lassen.\n    }\n}\n\n// 2. Routing-Logik für die If-Node vorbereiten\nif (globalPiiFound) {\n    eskalationsItem.is_pii_escalation = true;\n    return [{ json: eskalationsItem }];\n} else {\n    // Wenn alles sauber ist, geben wir alle Items für Agent V weiter\n    return $input.all().map(item => {\n        item.json.is_pii_escalation = false;\n        return item;\n    });\n}"
+        "jsCode": "let globalPiiFound = false;\n// Standardmäßig merken wir uns das erste Item für den Fallback\nlet eskalationsItem = $input.first().json; \n\n// 1. Iteriere über ALLE eingehenden Bilder/Seiten (z.B. deine 7 Items)\nfor (let i = 0; i < $input.all().length; i++) {\n    const item = $input.all()[i];\n    let rawText = item.json.text || \"\";\n    \n    // Fallback: Markdown-Artefakte entfernen, falls die KI welche mitsendet\n    let cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\n    \n    try {\n        // Wandle den String in ein echtes JSON-Objekt um\n        let parsed = JSON.parse(cleanText);\n        \n        // Harte, typensichere Prüfung auf true\n        if (parsed.menschen_sichtbar === true || parsed.text_pii_sichtbar === true) {\n            globalPiiFound = true;\n            // WICHTIG: Wir überschreiben das Eskalations-Item mit exakt der Seite, die PII enthält!\n            eskalationsItem = item.json;\n            // Wir speichern uns die exakte Seite zur Fehlersuche ab\n            eskalationsItem.pii_fundort_seite = i + 1;\n            break; // Sobald ein PII-Fund vorliegt, stoppen wir die Schleife\n        }\n    } catch (error) {\n        // Ignorieren. Wenn das JSON kaputt ist, werfen wir keinen Fehler, \n        // sondern behandeln es als false, um den Prozess nicht abstürzen zu lassen.\n    }\n}\n\n// 2. Routing-Logik für die If-Node vorbereiten\nif (globalPiiFound) {\n    eskalationsItem.is_pii_escalation = true;\n    return [{ json: eskalationsItem }];\n} else {\n    // Wenn alles sauber ist, geben wir alle Items für Agent V weiter\n    return $input.all().map(item => {\n        item.json.is_pii_escalation = false;\n        return item;\n    });\n}"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -304,
-        208
+        1248,
+        96
       ],
-      "id": "59343041-67b1-42ec-b94a-847fb33f01ea",
+      "id": "2ce6cea7-bcad-4cac-a264-ce56399cef07",
       "name": "PII Aggregator"
     },
     {
       "parameters": {
-        "command": "=python3 /Users/kopton/.n8n-files/Prototyp/pdf_to_images.py \"{{ $binary.data.directory }}/{{ $binary.data.fileName }}\""
+        "command": "=python3 /home/node/.n8n-files/Prototyp/pdf_to_images.py \"{{ $binary.data.directory }}/{{ $binary.data.fileName }}\""
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
       "position": [
-        -1152,
-        160
+        240,
+        48
       ],
-      "id": "ff988a67-1a42-4d2f-b9f9-15d158228bb1",
+      "id": "6a8565a4-2d44-40d4-a8f9-1db4c72213b7",
       "name": "Run: pdf_to_images.py"
     },
     {
@@ -215,10 +119,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -976,
-        160
+        416,
+        48
       ],
-      "id": "45bb6821-0374-48eb-8f8a-61ebb6223d5e",
+      "id": "b32c8304-28a9-4fcd-b4da-53a96041bb56",
       "name": "Parse"
     },
     {
@@ -229,10 +133,10 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        -832,
-        160
+        560,
+        48
       ],
-      "id": "c7100985-6a27-4f4c-a4d7-17501229cfa6",
+      "id": "f2b2f62b-9021-4691-888c-7e93ca65859a",
       "name": "Read Nachweise"
     },
     {
@@ -258,10 +162,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -1152,
-        496
+        176,
+        384
       ],
-      "id": "b0884d42-4ffd-424a-89d2-761a80aa4bce",
+      "id": "652de4f8-df05-499e-8bef-d0b705f680bf",
       "name": "Status: Unlesbares Format"
     },
     {
@@ -271,52 +175,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1152,
-        320
+        192,
+        208
       ],
-      "id": "8d9ea107-6f13-4769-a1c2-b96b6f39fab4",
+      "id": "d2b72d39-bc61-4d7e-9e38-a627572be721",
       "name": "Code: TXT decodieren"
-    },
-    {
-      "parameters": {
-        "images": {
-          "values": [
-            {}
-          ]
-        },
-        "modelId": {
-          "__rl": true,
-          "value": "=",
-          "mode": "id"
-        },
-        "responses": {
-          "values": [
-            {
-              "role": "system",
-              "content": "Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text.\nZu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII.\nGenauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück:\n{\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
-            },
-            {
-              "content": "=Prüfe diesen Dateiinhalt auf PII:\n{{ $json.text_inhalt }}"
-            }
-          ]
-        },
-        "builtInTools": {},
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 2.3,
-      "position": [
-        -976,
-        320
-      ],
-      "id": "dfdf8100-6947-4400-b689-42d8dec280e6",
-      "name": "Agent A: PII-Scanner (TXT-Anhang)",
-      "credentials": {
-        "openAiApi": {
-          "id": "MlIbFGA9QJNahPEC",
-          "name": "Lokal - Reasoning (8080)"
-        }
-      }
     },
     {
       "parameters": {
@@ -330,7 +193,7 @@
           "conditions": [
             {
               "id": "b84798b9-67bd-4ccf-baee-c26ef65f8fb9",
-              "leftValue": "={{ $json.output[0].content[0].text }}",
+              "leftValue": "={{ $json.text }}",
               "rightValue": "\"pii_gefunden\": true",
               "operator": {
                 "type": "string",
@@ -345,10 +208,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -832,
-        320
+        576,
+        208
       ],
-      "id": "7ba261e8-ebfc-425f-b0dc-14daede47cb1",
+      "id": "2dc452ac-3109-4b4a-a7b2-e110431f45d5",
       "name": "If: PII in TXT?"
     },
     {
@@ -370,7 +233,7 @@
             {
               "id": "0a939d1b-3c10-4e1c-b69f-e324b0a26774",
               "name": "Begruendung",
-              "value": "=Abbruch durch PII-Scanner: {{ JSON.parse($json.output[0].content[0].text).grund }}",
+              "value": "=Abbruch durch PII-Scanner: {{ (() => { try { return JSON.parse($json.text.replace(/```json/gi, '').replace(/```/g, '').trim()).grund; } catch(e) { return 'PII im Anhang erkannt'; } })() }}",
               "type": "string"
             }
           ]
@@ -381,10 +244,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        0,
-        0
+        1552,
+        -112
       ],
-      "id": "9acdf953-f224-4f5f-b87d-49b27b811dac",
+      "id": "5ec2a3ae-6644-40c9-8a3a-b4228a1fc932",
       "name": "Status: PII Anhang"
     },
     {
@@ -393,8 +256,8 @@
           "assignments": [
             {
               "id": "dfab6220-acd0-434e-abbf-32db589e0de0",
-              "name": "[Text-Nachweis]:",
-              "value": "={{ $('Code: TXT decodieren').first().json.text_inhalt }}",
+              "name": "anhang_text",
+              "value": "=[Text-Nachweis]: {{ $('Code: TXT decodieren').first().json.text_inhalt }}",
               "type": "string"
             }
           ]
@@ -404,10 +267,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -656,
-        384
+        736,
+        272
       ],
-      "id": "a85cb290-c6d3-4eb0-889d-d3237bd3e6fa",
+      "id": "2ff9ff3b-9347-464d-81fb-896e161e6488",
       "name": "Status: Text-Nachweis"
     },
     {
@@ -490,10 +353,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        -1360,
-        80
+        32,
+        -32
       ],
-      "id": "893dff52-cb05-4f31-aca7-ed87688de3d1",
+      "id": "f633b1be-ec7a-45e0-8d75-c9791f320a3d",
       "name": "Welches Dateiformat?"
     },
     {
@@ -503,7 +366,7 @@
             {
               "id": "d6bcb5a9-89bc-43cd-a403-efb871845081",
               "name": "anhang_text",
-              "value": "=[Bild-Nachweis]: {{ $json.output[0].content[0].text }}",
+              "value": "=[Bild-Nachweis]: {{ $json.text }}",
               "type": "string"
             }
           ]
@@ -513,11 +376,422 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        320,
-        352
+        2048,
+        240
       ],
-      "id": "0fa36aa5-3db4-47d3-a4e0-e834c23fb893",
+      "id": "ea911fb9-d15f-4580-811f-6fc196ebe3e7",
       "name": "Bild-Nachweis formatieren"
+    },
+    {
+      "parameters": {
+        "images": {
+          "values": [
+            {}
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text.\nZu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII.\nGenauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück:\n{\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
+            },
+            {
+              "content": "=Prüfe diesen Dateiinhalt auf PII:\n{{ $json.text_inhalt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        208,
+        720
+      ],
+      "id": "a4e4c012-96cd-4fdd-80ba-5c9bb2a93b46",
+      "name": "Agent A: PII-Scanner (TXT-Anhang) Backup original",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "images": {
+          "values": [
+            {}
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Du bist ein forensischer Datenschutz-Bildanalyst (DSGVO). Deine EINZIGE Aufgabe ist es, ALLE Bilder die vorhanden sind Pixel für Pixel auf zwei Dinge zu scannen:\n1. Sind menschliche Körperteile (Gesichter, Personen, Hände) abgebildet?\n2. Sind sensible Texte, wie Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern sichtbar?\nFiktive Namen oder Platzhalter Namen sind KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text oder Markdown:\n{\"menschen_sichtbar\": true/false, \"text_pii_sichtbar\": true/false, \"grund\": \"Maximal 1 Satz. Präzise und kurz.\"}\n\nWICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze.\n\n"
+            },
+            {
+              "content": "> Analysiere dieses Bild streng auf PII und antworte nur mit dem geforderten JSON."
+            },
+            {
+              "type": "image",
+              "imageType": "base64"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 350,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1008,
+        720
+      ],
+      "id": "60672c12-ee83-4b81-89f6-032a903e4c34",
+      "name": "Agent A: PII-Scanner (Bild) Back up original",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "images": {
+          "values": [
+            {}
+          ]
+        },
+        "modelId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=Du bist ein präziser Daten-Extraktor. Deine einzige Aufgabe ist es, Screenshots objektiv zu beschreiben und fremdsprachige Inhalte auf Deutsch zu übersetzen. Du bewertest NICHTS.\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text zurück:\n{\"bild_inhalt\": \"Beschreibe in 2-3 Sätzen detailliert, was auf dem Bild zu sehen ist. Nenne konkret die erkannten Spalten, Kategorien oder Überschriften auf Deutsch.\"}"
+            },
+            {
+              "content": "=Feststellung (Der Mangel): \"{{ $json.Feststellung }}\"\nGeforderte Maßnahme (Das Soll): \"{{ $json.Geforderte_Massnahme }}\"\nAntwort des Fachbereichs: \"{{ $json.Antwort_Fachbereich }}\"\nAnalysiere das Bild und gib mir exakt das geforderte JSON zurück."
+            },
+            {
+              "type": "image",
+              "imageType": "base64"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 350,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        720
+      ],
+      "id": "4ce06781-1fd8-4fb1-a8db-e93b9cda5377",
+      "name": "Agent V: Nachweise analysieren back up originqal",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "google/gemma-4-31B-it",
+          "mode": "list",
+          "cachedResultName": "GOOGLE/GEMMA-4-31B-IT"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text.\nZu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII.\nGenauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück:\n{\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
+            },
+            {
+              "content": "=Prüfe diesen Dateiinhalt auf PII:\n{{ $json.text_inhalt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        144,
+        928
+      ],
+      "id": "220560af-d407-4b82-908c-31b0c4f32dd5",
+      "name": "Agent A: PII-Scanner (TXT-Anhang) Baackup",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Prüfe diesen Dateiinhalt auf PII:\n{{ $json.text_inhalt }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text. Zu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII. Genauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)  Antworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück: {\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        320,
+        208
+      ],
+      "id": "e0d4b5f6-cdf7-4949-b739-19d0dd8b5b39",
+      "name": "Agent A: PII-Scanner (TXT-Anhang)"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "google/gemma-4-31B-it",
+          "mode": "list",
+          "cachedResultName": "google/gemma-4-31B-it"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        368
+      ],
+      "id": "170e4f38-41e3-422d-a6b4-28e76cb38458",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8",
+          "mode": "list",
+          "cachedResultName": "QWEN/QWEN3-VL-235B-A22B-INSTRUCT-FP8"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Du bist ein forensischer Datenschutz-Bildanalyst (DSGVO). Deine EINZIGE Aufgabe ist es, ALLE Bilder die vorhanden sind Pixel für Pixel auf zwei Dinge zu scannen:\n1. Sind menschliche Körperteile (Gesichter, Personen, Hände) abgebildet?\n2. Sind sensible Texte, wie Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern sichtbar?\nFiktive Namen oder Platzhalter Namen sind KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text oder Markdown:\n{\"menschen_sichtbar\": true/false, \"text_pii_sichtbar\": true/false, \"grund\": \"Maximal 1 Satz. Präzise und kurz.\"}\n\nWICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze.\n\n"
+            },
+            {
+              "content": "> Analysiere dieses Bild streng auf PII und antworte nur mit dem geforderten JSON."
+            },
+            {
+              "type": "image",
+              "imageType": "base64"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 350,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        928
+      ],
+      "id": "7c71b10f-f32c-4615-997a-7853cdef66b6",
+      "name": "Agent A: PII-Scanner (Bild) BAAckup",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "> Analysiere dieses Bild streng auf PII und antworte nur mit dem geforderten JSON.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Du bist ein forensischer Datenschutz-Bildanalyst (DSGVO). Deine EINZIGE Aufgabe ist es, ALLE Bilder die vorhanden sind Pixel für Pixel auf zwei Dinge zu scannen: 1. Sind menschliche Körperteile (Gesichter, Personen, Hände) abgebildet? 2. Sind sensible Texte, wie Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern sichtbar? Fiktive Namen oder Platzhalter Namen sind KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)  Antworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text oder Markdown: {\"menschen_sichtbar\": true/false, \"text_pii_sichtbar\": true/false, \"grund\": \"Maximal 1 Satz. Präzise und kurz.\"}  WICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze."
+            },
+            {
+              "type": "HumanMessagePromptTemplate",
+              "messageType": "imageBinary"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        944,
+        96
+      ],
+      "id": "1e2cf86a-118f-4918-acda-1bcf8479d9a7",
+      "name": "Agent A: PII-Scanner (Bild)"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8",
+          "mode": "list",
+          "cachedResultName": "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        272
+      ],
+      "id": "a5b66cf5-d774-4977-8f94-6b76d20a80ee",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8",
+          "mode": "list",
+          "cachedResultName": "QWEN/QWEN3-VL-235B-A22B-INSTRUCT-FP8"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Du bist ein präziser, objektiver Daten-Extraktor in der Internen Revision. Deine einzige Aufgabe ist es, eingereichte Bild- und Dokumentennachweise (z. B. Fotos von Baustellen/Gebäuden/Prüfplaketten, gescannte Formulare, Prüf- und Abnahmeprotokolle, Rechnungen, Tabellen, Richtlinien oder System-Screenshots) sachlich zu beschreiben und fremdsprachige Inhalte auf Deutsch zu übersetzen. Du bewertest NICHTS.\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text oder Markdown zurück:\n{\"bild_inhalt\": \"Beschreibe in 2-4 Sätzen detailliert, was auf dem Bild bzw. Dokument konkret zu sehen ist. Nenne sichtbare Dokumenttitel, Überschriften, Tabelleninhalte, Datumswerte, Statusangaben (z. B. freigegeben/unterzeichnet/geprüft) oder auf Fotos erkennbare physische Maßnahmen auf Deutsch.\"}"
+            },
+            {
+              "content": "=Feststellung (Der Mangel): \"{{ $json.Feststellung }}\"\nGeforderte Maßnahme (Das Soll): \"{{ $json.Geforderte_Massnahme }}\"\nAntwort des Fachbereichs: \"{{ $json.Antwort_Fachbereich }}\"\nAnalysiere das Bild und gib mir exakt das geforderte JSON zurück."
+            },
+            {
+              "type": "image",
+              "imageType": "base64"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1696,
+        912
+      ],
+      "id": "8113dba9-3691-43ea-9473-a44d7e024757",
+      "name": "Agent V: Nachweise analysieren BAAckup",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analysiere das Bild objektiv und gib mir exakt das geforderte JSON zurück.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Du bist ein präziser, objektiver Daten-Extraktor in der Internen Revision. Deine einzige Aufgabe ist es, eingereichte Bild- und Dokumentennachweise (z. B. Fotos von Baustellen/Gebäuden/Prüfplaketten, gescannte Formulare, Prüf- und Abnahmeprotokolle, Rechnungen, Tabellen, Richtlinien oder System-Screenshots) sachlich zu beschreiben und fremdsprachige Inhalte auf Deutsch zu übersetzen. Du bewertest NICHTS.  Antworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text oder Markdown zurück: {\"bild_inhalt\": \"Beschreibe in 2-4 Sätzen detailliert, was auf dem Bild bzw. Dokument konkret zu sehen ist. Nenne sichtbare Dokumenttitel, Überschriften, Tabelleninhalte, Datumswerte, Statusangaben (z. B. freigegeben/unterzeichnet/geprüft) oder auf Fotos erkennbare physische Maßnahmen auf Deutsch.\"}"
+            },
+            {
+              "type": "HumanMessagePromptTemplate",
+              "messageType": "imageBinary"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1744,
+        192
+      ],
+      "id": "d2fe27a9-eef0-456d-8f02-e9bad9031992",
+      "name": "Agent V: Nachweise analysieren"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8",
+          "mode": "list",
+          "cachedResultName": "Qwen/Qwen3-VL-235B-A22B-Instruct-FP8"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1744,
+        368
+      ],
+      "id": "d5ecb052-339d-49d7-a704-86c0c524fba1",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -527,28 +801,6 @@
         [
           {
             "node": "Welches Dateiformat?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Agent V: Nachweise analysieren": {
-      "main": [
-        [
-          {
-            "node": "Bild-Nachweis formatieren",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Agent A: PII-Scanner (Bild)": {
-      "main": [
-        [
-          {
-            "node": "PII Aggregator",
             "type": "main",
             "index": 0
           }
@@ -606,17 +858,6 @@
         ]
       ]
     },
-    "Run: pdf_to_images.py": {
-      "main": [
-        [
-          {
-            "node": "Parse",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Parse": {
       "main": [
         [
@@ -644,17 +885,6 @@
         [
           {
             "node": "Agent A: PII-Scanner (TXT-Anhang)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Agent A: PII-Scanner (TXT-Anhang)": {
-      "main": [
-        [
-          {
-            "node": "If: PII in TXT?",
             "type": "main",
             "index": 0
           }
@@ -710,19 +940,126 @@
           }
         ]
       ]
+    },
+    "Agent A: PII-Scanner (TXT-Anhang) Backup original": {
+      "main": [
+        []
+      ]
+    },
+    "Agent A: PII-Scanner (Bild) Back up original": {
+      "main": [
+        []
+      ]
+    },
+    "Agent V: Nachweise analysieren back up originqal": {
+      "main": [
+        []
+      ]
+    },
+    "Run: pdf_to_images.py": {
+      "main": [
+        [
+          {
+            "node": "Parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent A: PII-Scanner (TXT-Anhang) Baackup": {
+      "main": [
+        []
+      ]
+    },
+    "Agent A: PII-Scanner (TXT-Anhang)": {
+      "main": [
+        [
+          {
+            "node": "If: PII in TXT?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent A: PII-Scanner (TXT-Anhang)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent A: PII-Scanner (Bild) BAAckup": {
+      "main": [
+        []
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent A: PII-Scanner (Bild)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent A: PII-Scanner (Bild)": {
+      "main": [
+        [
+          {
+            "node": "PII Aggregator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent V: Nachweise analysieren BAAckup": {
+      "main": [
+        []
+      ]
+    },
+    "Agent V: Nachweise analysieren": {
+      "main": [
+        [
+          {
+            "node": "Bild-Nachweis formatieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent V: Nachweise analysieren",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": false
+    "binaryMode": "separate"
   },
-  "versionId": "cadc3fed-53e2-4348-beeb-56330fe36e1f",
+  "versionId": "5bf99ddb-ffa2-4d5d-b930-bc3dbc6ee14e",
   "meta": {
-    "instanceId": "53a730b83a5dc06a07b3ed6bf806c78562b2b09bce0b951735f191743880a459"
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a3c2a876159d91ce89fe94b784bc44799d6a8568760add1294786cdd29f3a6d7"
   },
   "nodeGroups": [],
-  "id": "ODap1GDrRUxFFC0U",
+  "id": "E4P6ZmKfrICxtflt",
   "tags": []
 }

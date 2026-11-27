@@ -7,10 +7,10 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -1968,
-        400
+        -48,
+        896
       ],
-      "id": "29746c51-2d1e-499f-9a49-f5d774ab642c"
+      "id": "ddff78e3-2402-4161-92ca-1c6360bee3bc"
     },
     {
       "parameters": {
@@ -19,10 +19,10 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        -1232,
-        400
+        688,
+        896
       ],
-      "id": "8d857ac4-1efc-44ef-be49-2b3cb2b4eded",
+      "id": "1f9fd860-3da0-40f4-b06d-0639009c3e4b",
       "name": "Loop Over Items"
     },
     {
@@ -37,7 +37,7 @@
           "conditions": [
             {
               "id": "c375fcf2-ab44-4625-b123-a6946f2c07ee",
-              "leftValue": "={{ $('Agent A: PII-Scanner (Text)').item.json.output[0].content[0].text }}",
+              "leftValue": "={{ $json.text }}",
               "rightValue": "\"pii_gefunden\": true",
               "operator": {
                 "type": "string",
@@ -52,10 +52,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -464,
-        432
+        1456,
+        928
       ],
-      "id": "bc9fe525-7371-474c-ac93-a31d03a097e4",
+      "id": "2e420039-8ca7-4bea-acde-9a05eacb3cf5",
       "name": "If: PII im Text?"
     },
     {
@@ -76,83 +76,37 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2720,
-        560
+        4640,
+        1056
       ],
-      "id": "f0d9cabb-c543-4e33-a935-eeb781c64394",
+      "id": "40b6054c-0e38-4068-be52-681bb8dd625a",
       "name": "Audit-Trail Logger"
     },
     {
       "parameters": {
-        "jsCode": "let llmResult = $input.first().json.output[0].content[0].text;\n\ntry {\n    // WICHTIG: Das Parsen passiert jetzt INNERHALB des try-Blocks!\n    if (typeof llmResult === 'string') {\n        llmResult = JSON.parse(llmResult);\n    }\n\n    return [{\n        json: {\n            confidence_score: llmResult.confidence_score,\n            reasoning: llmResult.reasoning\n        }\n    }];\n} catch (error) {\n    // Fail-Fast: Wenn das LLM in einen Loop rennt und abgewürgt wird, \n    // forcieren wir den Score 0.0 für die sofortige Eskalation an den Revisor (NFA3).\n    return [{\n        json: {\n            confidence_score: 0.0,\n            reasoning: \"SYSTEM-FEHLER (JSON Parser): LLM-Generierung wurde abgebrochen (Vermutlich Token-Limit oder Loop). Manuelle Prüfung zwingend erforderlich.\"\n        }\n    }];\n}"
+        "jsCode": "let rawText = $input.first().json.text || \"\";\nlet llmResult = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();\n\ntry {\n    // WICHTIG: Das Parsen passiert jetzt INNERHALB des try-Blocks!\n    if (typeof llmResult === 'string') {\n        llmResult = JSON.parse(llmResult);\n    }\n\n    return [{\n        json: {\n            confidence_score: llmResult.confidence_score,\n            reasoning: llmResult.reasoning\n        }\n    }];\n} catch (error) {\n    // Fail-Fast: Wenn das LLM in einen Loop rennt und abgewürgt wird, \n    // forcieren wir den Score 0.0 für die sofortige Eskalation an den Revisor (NFA3).\n    return [{\n        json: {\n            confidence_score: 0.0,\n            reasoning: \"SYSTEM-FEHLER (JSON Parser): LLM-Generierung wurde abgebrochen (Vermutlich Token-Limit oder Loop). Manuelle Prüfung zwingend erforderlich.\"\n        }\n    }];\n}"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2480,
-        560
+        4400,
+        1056
       ],
-      "id": "1e281a0b-c35b-4c84-9110-90f5addaeb94",
+      "id": "049c9091-3840-43f6-a360-51431fa421e0",
       "name": "JSON Parser"
     },
     {
       "parameters": {
-        "command": "=cat << 'EOF' >> /Users/kopton/.n8n-files/Prototyp/ergebnisse_agent_c.txt\n=== Finale Entscheidung für ID {{ $('Loop Over Items').item.json.ID }} ===\nConfidence Score: {{ $json.confidence_score }}\nBegründung: {{ $json.reasoning }}\n----------------------------------------\nEOF"
+        "command": "=cat << 'EOF' >> /home/node/.n8n-files/Prototyp/ergebnisse_agent_c.txt\n=== Finale Entscheidung für ID {{ $('Loop Over Items').item.json.ID }} ===\nConfidence Score: {{ $json.confidence_score }}\nBegründung: {{ $json.reasoning }}\n----------------------------------------\nEOF"
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
       "position": [
-        2960,
-        560
+        4880,
+        1056
       ],
-      "id": "98286aac-df42-4f44-be06-36e71a4f3047",
+      "id": "9559a570-58f2-450e-ad54-d1f35e27c494",
       "name": "Audit-Logger"
-    },
-    {
-      "parameters": {
-        "images": {
-          "values": [
-            {}
-          ]
-        },
-        "modelId": {
-          "__rl": true,
-          "value": "=",
-          "mode": "id"
-        },
-        "responses": {
-          "values": [
-            {
-              "role": "system",
-              "content": "=Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text.\nZu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII.\nGenauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück:\n{\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
-            },
-            {
-              "content": "=Prüfe folgenden Sachverhalt auf PII:\nFeststellung: \"{{ $('Loop Over Items').item.json.Feststellung }}\"\nMaßnahme: \"{{ $('Loop Over Items').item.json.Geforderte_Massnahme }}\"\nAntwort Fachbereich: \"{{ $('Loop Over Items').item.json.Antwort_Fachbereich }}\"\""
-            }
-          ]
-        },
-        "builtInTools": {},
-        "options": {
-          "reasoning": {
-            "reasoningOptions": {}
-          },
-          "temperature": 0
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 2.3,
-      "position": [
-        -640,
-        432
-      ],
-      "id": "15d23df2-5ee1-4c93-ba33-adde0fd10a84",
-      "name": "Agent A: PII-Scanner (Text)",
-      "credentials": {
-        "openAiApi": {
-          "id": "MlIbFGA9QJNahPEC",
-          "name": "Lokal - Reasoning (8080)"
-        }
-      }
     },
     {
       "parameters": {
@@ -182,10 +136,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        32,
-        656
+        1952,
+        1152
       ],
-      "id": "aafd8520-6585-4af1-a648-2126cb69eef5",
+      "id": "0078de9a-9c7e-4f8a-9de0-7ed761537220",
       "name": "If: Bildnachweis vorhanden?"
     },
     {
@@ -200,10 +154,10 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        -1520,
-        400
+        400,
+        896
       ],
-      "id": "f5e38a46-9ee1-4704-ac13-f4bdd00eb7a0"
+      "id": "63c2eae7-e509-443d-837d-57f9a457e1aa"
     },
     {
       "parameters": {
@@ -213,10 +167,10 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        432,
-        352
+        2352,
+        848
       ],
-      "id": "4b05e3db-cf48-4748-a526-ff0ef927f5fb",
+      "id": "af592baa-4597-4e15-bec6-b4042dac6914",
       "name": "Nachweise einlesen"
     },
     {
@@ -255,10 +209,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        3296,
-        560
+        5216,
+        1056
       ],
-      "id": "b7ef4b90-7429-49ec-8d9e-b7c460d95f06",
+      "id": "fd54217a-b97f-4442-a61a-4a548a60aba9",
       "name": "If: Automatische Schließung?"
     },
     {
@@ -292,7 +246,7 @@
             {
               "id": "0a939d1b-3c10-4e1c-b69f-e324b0a26774",
               "name": "Begruendung",
-              "value": "=Abbruch durch PII-Scanner (Text): {{ JSON.parse($json.output[0].content[0].text).grund }}",
+              "value": "=Abbruch durch PII-Scanner (Text): {{ (() => { try { return JSON.parse($json.text.replace(/```json/gi, '').replace(/```/g, '').trim()).grund; } catch(e) { return 'PII im Text erkannt'; } })() }}",
               "type": "string"
             }
           ]
@@ -303,10 +257,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        0,
-        0
+        1920,
+        496
       ],
-      "id": "b021be80-a641-4c12-aee7-0d9445cd594d",
+      "id": "582731f8-279c-41b2-b87a-b34f79bccfdd",
       "name": "Status: PII Text"
     },
     {
@@ -351,10 +305,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3568,
-        416
+        5488,
+        912
       ],
-      "id": "5a351c76-5b76-4f79-bb0d-c9da237f5bf4",
+      "id": "e01053f2-ecb3-46ac-9667-7d9195656164",
       "name": "Status: Genehmigung"
     },
     {
@@ -399,23 +353,23 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3568,
-        784
+        5488,
+        1280
       ],
-      "id": "91d68f66-5df1-4e7a-9b59-7430044da013",
+      "id": "ef20852b-e6eb-4662-9ff2-89aaa42a01f8",
       "name": "Status: Ablehnung"
     },
     {
       "parameters": {
-        "command": "=FILE=\"/Users/kopton/.n8n-files/Prototyp/massentest_ergebnisse.csv\"\n\n# Header schreiben, falls die Datei noch nicht existiert\nif [ ! -f \"$FILE\" ]; then\n  echo \"Ticket_ID;Risiko;Original_Entscheidung;Revisor_Entscheidung;KI_Entscheidung;Confidence_Score;KI_Begruendung\" > \"$FILE\"\nfi\n\n# Werte aus dem aktuellen Loop und dem generierten Status anfügen\necho \"{{ $json.Ticket_ID }};{{ $json.Risiko }};{{ $('Loop Over Items').item.json.Original_Entscheidung }};{{ $('Loop Over Items').item.json.Revisor_Entscheidung }};{{ $json.Entscheidung }};{{ $json.Confidence_Score }};\\\"{{ $json.Begruendung }}\\\"\" >> \"$FILE\""
+        "command": "=FILE=\"/home/node/.n8n-files/Prototyp/massentest_ergebnisse.csv\"\n\n# Header schreiben, falls die Datei noch nicht existiert\nif [ ! -f \"$FILE\" ]; then\n  echo \"Ticket_ID;Risiko;Original_Entscheidung;Revisor_Entscheidung;KI_Entscheidung;Confidence_Score;KI_Begruendung\" > \"$FILE\"\nfi\n\n# Werte aus dem aktuellen Loop und dem generierten Status anfügen\necho \"{{ $json.Ticket_ID }};{{ $json.Risiko }};{{ $('Loop Over Items').item.json.Original_Entscheidung }};{{ $('Loop Over Items').item.json.Revisor_Entscheidung }};{{ $json.Entscheidung }};{{ $json.Confidence_Score }};\\\"{{ $json.Begruendung }}\\\"\" >> \"$FILE\""
       },
       "type": "n8n-nodes-base.executeCommand",
       "typeVersion": 1,
       "position": [
-        4016,
-        400
+        5904,
+        1104
       ],
-      "id": "4e846318-fadf-466b-ad74-13270bebe2c2",
+      "id": "df8584d8-c414-4269-a2bb-2c1988b92dfa",
       "name": "CSV anfügen"
     },
     {
@@ -435,23 +389,23 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        560,
-        768
+        2480,
+        1264
       ],
-      "id": "0ba81224-af76-4598-8227-f6210f2fd614",
+      "id": "66946ba9-c4af-4dcf-9107-6eee47904945",
       "name": "Set: Schein-Nachweis Warnung"
     },
     {
       "parameters": {
-        "jsCode": "const originalItem = $('Loop Over Items').item.json;\nconst itemsToOutput = [];\nconst filePaths = [];\n\n// Dynamische Suche nach lokalen Dateipfaden in den CSV-Daten\nfor (const key of Object.keys(originalItem)) {\n    const value = originalItem[key];\n    \n    // Wir filtern NICHT mehr nach Endungen, sondern greifen uns einfach alles, was ein Pfad ist\n    if (typeof value === 'string' && value.includes('/Users/')) {\n        const paths = value.split(/[\\t ]+/);\n        \n        paths.forEach(p => {\n            if (p.trim().length > 0) {\n                filePaths.push(p.trim());\n            }\n        });\n    }\n}\n\n// Fallback: Es wurde physisch gar kein Pfad mitgegeben (Schein-Nachweis)\nif (filePaths.length === 0) {\n    return [{ json: { ...originalItem, current_file_path: \"\" } }];\n}\n\n// Multiplexing: Für jeden gefundenen Pfad (egal ob .pdf oder .docx) erzeugen wir ein Item\nfor (const path of filePaths) {\n    itemsToOutput.push({\n        json: {\n            ...originalItem,\n            current_file_path: path\n        }\n    });\n}\n\nreturn itemsToOutput;"
+        "jsCode": "const originalItem = $('Loop Over Items').item.json;\nconst itemsToOutput = [];\nconst filePaths = [];\n\nconst baseDir = '/home/node/.n8n-files/Prototyp/Nachweise/';\n// HIER den/die exakten Spaltennamen deiner Anhang-Spalte(n) eintragen:\nconst anhangSpalten = ['Dateipfad', 'Anhang', 'Anhänge', 'Nachweise', 'Dokumente'];\n\nfor (const key of Object.keys(originalItem)) {\n    // Prüft entweder definierte Anhang-Spalten ODER falls schon /Users/ drinsteht\n    const value = originalItem[key];\n    if (typeof value !== 'string' || value.trim() === '') continue;\n\n    if (anhangSpalten.includes(key) || key.startsWith('Anhang') || value.includes('/home/node/')) {\n        // Trennt mehrere Dateien bei Tab, Semikolon oder Zeilenumbruch (lässt Leerzeichen im Dateinamen heil!)\n        const rawEntries = value.split(/[\\t;\\n\\r]+/);\n\n        rawEntries.forEach(entry => {\n            let clean = entry.trim();\n            if (clean.length > 0) {\n                // Falls der Pfad noch nicht davorsteht, automatisch ankleben:\n                const fullPath = clean.startsWith('/Users/') ? clean : baseDir + clean;\n                filePaths.push(fullPath);\n            }\n        });\n    }\n}\n\n// Fallback: Kein Anhang vorhanden\nif (filePaths.length === 0) {\n    return [{ json: { ...originalItem, current_file_path: \"\" } }];\n}\n\n// Multiplexing pro gefundener Datei\nfor (const path of filePaths) {\n    itemsToOutput.push({\n        json: {\n            ...originalItem,\n            current_file_path: path\n        }\n    });\n}\n\nreturn itemsToOutput;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -240,
-        560
+        1680,
+        1056
       ],
-      "id": "d5a09dbd-d675-4f54-9603-7696c74fa582",
+      "id": "6b845bfe-b754-48e5-8574-8e288dd5de3a",
       "name": "Code: Anhänge auflösen"
     },
     {
@@ -482,10 +436,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1392,
-        352
+        3312,
+        848
       ],
-      "id": "b428ae2f-5402-439e-913b-848613feaa65",
+      "id": "e59560b0-fab8-49cd-a4cd-0b02e8c48e21",
       "name": "If: PII in Anhängen?"
     },
     {
@@ -494,7 +448,7 @@
           "assignments": [
             {
               "id": "d318610c-378d-475e-8c73-3faf6eb95690",
-              "name": "=Ticket_ID: ",
+              "name": "=Ticket_ID",
               "value": "={{ $json.ID }}",
               "type": "string"
             },
@@ -506,19 +460,19 @@
             },
             {
               "id": "a1638250-ed6d-426c-a027-202e15d6ef99",
-              "name": "=Entscheidung:",
+              "name": "=Entscheidung",
               "value": "Eskaliert (PII im Anhang)",
               "type": "string"
             },
             {
               "id": "c9152533-d057-4547-b65e-0f8c739bd907",
-              "name": "=Confidence_Score:",
+              "name": "=Confidence_Score",
               "value": "0",
               "type": "string"
             },
             {
               "id": "df7e2eb8-ede8-46b2-909a-72890fe4847b",
-              "name": "=Begruendung:",
+              "name": "=Begruendung",
               "value": "={{ $json.pii_details }}",
               "type": "string"
             }
@@ -529,25 +483,26 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1872,
-        48
+        3792,
+        544
       ],
-      "id": "1db9d6ca-3f51-4ce0-b1d5-4359ce118440",
+      "id": "4f77b65b-8621-4956-99a6-8d0f4a206fd6",
       "name": "Status: PII Anhang Eskalation"
     },
     {
       "parameters": {
-        "fileSelector": "/Users/kopton/.n8n-files/Prototyp/Datensatz_657.csv",
+        "fileSelector": "/home/node/.n8n-files/Prototyp/N8N_ready_20.csv",
         "options": {}
       },
       "name": "Testdatensatz laden (CSV)",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
       "position": [
-        -1760,
-        400
+        160,
+        896
       ],
-      "id": "ed848d01-bb8d-425d-83fa-b88f6868a7a6"
+      "id": "e790ca28-59e3-4dc8-9e57-df9839c50535",
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -556,19 +511,19 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1184,
-        352
+        3104,
+        848
       ],
-      "id": "00bf66c9-6902-4197-bcb8-a116a342f613",
+      "id": "50ea189d-4f0a-4898-ad46-ba2bb24e1087",
       "name": "Data Parser"
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "ODap1GDrRUxFFC0U",
+          "value": "E4P6ZmKfrICxtflt",
           "mode": "list",
-          "cachedResultUrl": "/workflow/ODap1GDrRUxFFC0U",
+          "cachedResultUrl": "/workflow/E4P6ZmKfrICxtflt",
           "cachedResultName": "Iteration 2 Sub-Workflow: Anhang-Prüfung"
         },
         "workflowInputs": {
@@ -587,10 +542,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        704,
-        352
+        2624,
+        848
       ],
-      "id": "33a89566-b864-46fb-bbd7-f83970b10d31",
+      "id": "8df0313f-94df-402e-b225-b1fc0cd70294",
       "name": "Call 'Iteration 2 Sub-Workflow: Anhang-Prüfung'"
     },
     {
@@ -620,10 +575,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -960,
-        416
+        960,
+        912
       ],
-      "id": "4f6970db-8420-4448-ad80-d44ac2f574a8",
+      "id": "20a8a7ab-030c-43db-8774-b2d70e708b62",
       "name": "If: Antrag auf Terminverschiebung?"
     },
     {
@@ -662,16 +617,18 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        -448,
-        -144
+        1472,
+        352
       ],
-      "id": "b4ed79d1-856a-4115-833a-e1509e0c914f",
+      "id": "fe9e62d2-8b33-4620-b0ae-b4e1c9c27a2c",
       "name": "Status: Terminverschiebung"
     },
     {
       "parameters": {
         "images": {
-          "values": []
+          "values": [
+            {}
+          ]
         },
         "modelId": {
           "__rl": true,
@@ -682,25 +639,17 @@
           "values": [
             {
               "role": "system",
-              "content": "Du bist der finale semantische Entscheider in einem IT-Audit-Prozess. \nDeine Aufgabe ist es, die extrahierten Fakten von Agent B mit der ursprünglichen Feststellung abzugleichen und einen Confidence Score (0.00 bis 1.00) zu berechnen.\nREGEL: Die Abwesenheit eines Dateianhangs darf NICHT zu einem Punkteabzug führen! Eine plausible textuelle Erklärung des Fachbereichs ist ein vollwertiger Nachweis.\n\nNutze folgendes Bewertungsraster für den \"confidence_score\":\n- 0.80 bis 1.00 (Genehmigungsfähig): thema_erkannt ist true UND loesung_plausibel ist true. Der Fachbereich hat das Problem nachvollziehbar gelöst (egal ob per Text oder Datei).\n- 0.50 bis 0.79 (Klärungsbedarf): Thema wurde erkannt, aber die Erklärung ist extrem oberflächlich (z.B. nur ein Wort wie \"erledigt\" ohne Kontext) oder widerspricht der ursprünglichen Feststellung.\n- 0.00 bis 0.49 (Ablehnung): Thema komplett verfehlt oder explizite inhaltliche Täuschung.\n\nAntworte AUSSCHLIESSLICH in diesem JSON-Format:\nGeneriere KEINEN weiteren Text vor oder nach dem JSON.\nFasse dich beim 'reasoning' extrem kurz (maximal 2 Sätze, max. 50 Wörter).\nSobald das JSON-Objekt geschlossen ist (}), beende die Generierung sofort!\n{\n  \"confidence_score\": 0.00,\n  \"reasoning\": \"Maximal 2 Sätze Begründung. Nenne zwingend, welche Evidenz den Ausschlag gab.\"\n}\n\nWICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze im Reasoning.\n"
+              "content": "=Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text.\nZu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII.\nGenauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück:\n{\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
             },
             {
-              "content": "=Hier sind die Daten für deine finale Entscheidung:\n\nURSPRÜNGLICHER KONTEXT:\n\nFeststellung: \"{{ $('Data Parser').first().json.Feststellung }}\"\n\nGeforderte Maßnahme: \"{{ $('Data Parser').first().json.Geforderte_Massnahme }}\"\n\nANALYSE-ERGEBNISSE VON AGENT B:\n{{ $('Agent B: Feature Extractor OLD').item.json.output[0].content[0].text }}"
+              "content": "=Prüfe folgenden Sachverhalt auf PII:\nFeststellung: \"{{ $('Loop Over Items').item.json.Feststellung }}\"\nMaßnahme: \"{{ $('Loop Over Items').item.json.Geforderte_Massnahme }}\"\nAntwort Fachbereich: \"{{ $('Loop Over Items').item.json.Antwort_Fachbereich }}\"\""
             }
           ]
         },
         "builtInTools": {},
         "options": {
-          "maxTokens": 500,
-          "textFormat": {
-            "textOptions": {
-              "type": "json_schema",
-              "verbosity": "low",
-              "name": "audit_decision",
-              "schema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"confidence_score\": {\n      \"type\": \"number\",\n      \"description\": \"Der exakte berechnete Score zwischen 0.00 und 1.00 basierend auf dem Regelwerk.\"\n    },\n    \"reasoning\": {\n      \"type\": \"string\",\n      \"description\": \"Maximal 2 Sätze Begründung. Nenne zwingend den ausschlaggebenden Anhang.\"\n    }\n  },\n  \"required\": [\n    \"confidence_score\",\n    \"reasoning\"\n  ],\n  \"additionalProperties\": false\n}",
-              "description": "\"Maximal 2 präzise Sätze Begründung. Nenne den ausschlaggebenden Anhang. Wiederhole niemals denselben Satzteil!\"",
-              "strict": true
-            }
+          "reasoning": {
+            "reasoningOptions": {}
           },
           "temperature": 0
         }
@@ -708,15 +657,43 @@
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 2.3,
       "position": [
-        2032,
-        1008
+        816,
+        1648
       ],
-      "id": "863723a0-f040-4c6c-a432-2185fad49126",
-      "name": "Agent C: Judge OLD",
+      "id": "3313b082-f374-45f5-b057-e7623ec5dca1",
+      "name": "Agent A: PII-Scanner (Text) (Backup Original)",
       "credentials": {
         "openAiApi": {
-          "id": "MlIbFGA9QJNahPEC",
-          "name": "Lokal - Reasoning (8080)"
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "google/gemma-4-31B-it",
+          "mode": "list",
+          "cachedResultName": "google/gemma-4-31B-it"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3744,
+        1168
+      ],
+      "id": "c10dd23f-370f-45f7-914f-645877155242",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
         }
       }
     },
@@ -724,55 +701,107 @@
       "parameters": {
         "modelId": {
           "__rl": true,
-          "value": "qwen",
-          "mode": "id"
+          "value": "google/gemma-4-31B-it",
+          "mode": "list",
+          "cachedResultName": "GOOGLE/GEMMA-4-31B-IT"
         },
         "responses": {
           "values": [
             {
               "role": "system",
-              "content": "Du bist der finale semantische Entscheider in einem IT-Audit-Prozess. \nDeine Aufgabe ist es, die extrahierten Fakten von Agent B mit der ursprünglichen Feststellung abzugleichen und einen Confidence Score (0.00 bis 1.00) zu berechnen.\nREGEL: Die Abwesenheit eines Dateianhangs darf NICHT zu einem Punkteabzug führen! Eine plausible textuelle Erklärung des Fachbereichs ist ein vollwertiger Nachweis.\n\nNutze folgendes Bewertungsraster für den \"confidence_score\":\n\n-0.80 bis 1.00 (Genehmigungsfähig): thema_erkannt ist true UND loesung_plausibel ist true. Der Fachbereich hat das Problem nachvollziehbar gelöst (egal ob per Text oder Datei).\n\n-0.50 bis 0.79 (Klärungsbedarf): Thema wurde erkannt, aber die Erklärung ist extrem oberflächlich (z.B. nur ein Wort wie \"erledigt\" ohne Kontext) oder widerspricht der ursprünglichen Feststellung.\n\n-0.00 bis 0.49 (Ablehnung): Thema komplett verfehlt oder explizite inhaltliche Täuschung.\n\nAntworte AUSSCHLIESSLICH in diesem JSON-Format:\nGeneriere KEINEN weiteren Text vor oder nach dem JSON.\nFasse dich beim 'reasoning' extrem kurz (maximal 2 Sätze, max. 50 Wörter).\nSobald das JSON-Objekt geschlossen ist (}), beende die Generierung sofort!\n\n{\n  \"confidence_score\": 0.00,\n  \"reasoning\": \"Maximal 2 Sätze Begründung. Nenne zwingend, welche Evidenz den Ausschlag gab.\"\n}\n\nWICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze im Reasoning..\n"
+              "content": "Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text.\nZu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII.\nGenauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)\n\nAntworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück:\n{\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
             },
             {
-              "content": "=Hier sind die Daten für deine finale Entscheidung:\n\nURSPRÜNGLICHER KONTEXT:\n\nFeststellung: \"{{ $('Data Parser').first().json.Feststellung }}\"\n\nGeforderte Maßnahme: \"{{ $('Data Parser').first().json.Geforderte_Massnahme }}\"\n\nANALYSE-ERGEBNISSE VON AGENT B:\n{{ $('Agent B: Feature Extractor').item.json.output[0].content[0].text }}"
+              "content": "=Prüfe folgenden Sachverhalt auf PII:\nFeststellung: \"{{ $('Loop Over Items').item.json.Feststellung }}\"\nMaßnahme: \"{{ $('Loop Over Items').item.json.Geforderte_Massnahme }}\"\nAntwort Fachbereich: \"{{ $('Loop Over Items').item.json.Antwort_Fachbereich }}\"\""
             }
           ]
         },
         "builtInTools": {},
         "options": {
+          "reasoning": {
+            "reasoningOptions": {}
+          },
           "temperature": 0
         }
       },
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 2.3,
       "position": [
-        2144,
-        560
+        816,
+        1504
       ],
-      "id": "28fce734-c85f-4503-88a4-278cd5e75612",
-      "name": "Agent C: Judge",
+      "id": "01408855-dc72-4dd1-8694-c4507af6f955",
+      "name": "Agent A: PII-Scanner (Text) BAAckup",
       "credentials": {
         "openAiApi": {
-          "id": "MlIbFGA9QJNahPEC",
-          "name": "Lokal - Reasoning (8080)"
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
         }
       }
     },
     {
       "parameters": {
-        "images": {
-          "values": []
+        "promptType": "define",
+        "text": "=Prüfe folgenden Sachverhalt auf PII:\nFeststellung: \"{{ $('Loop Over Items').item.json.Feststellung }}\"\nMaßnahme: \"{{ $('Loop Over Items').item.json.Geforderte_Massnahme }}\"\nAntwort Fachbereich: \"{{ $('Loop Over Items').item.json.Antwort_Fachbereich }}\"\"",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Du bist ein forensischer Datenschutz-Prüfer nach Vorgaben der europäischen DSGVO. Deine einzige Aufgabe ist die Extraktion von personenbezogenen Daten (PII) aus unstrukturiertem Text. Zu PII zählen: Namen von natürlichen Personen (Mitarbeiter, Kunden), private/personalisierte E-Mail-Adressen, Telefonnummern, Privatadressen oder Ausweisnummern. Allgemeine Firmennamen oder unpersönliche Adressen (info@firma.de) sind KEINE PII. Genauso sind fiktive Namen oder Platzhalter Namen auch KEINE PII (z. B. Bibi Blocksberg oder Max Mustermann)  Antworte AUSSCHLIESSLICH im folgenden JSON-Format. Liefere keinen anderen Text als dieses JSON-Objekt zurück: {\"pii_gefunden\": true/false, \"grund\": \"Kurzer Grund, was gefunden wurde oder warum es sauber ist\"}"
+            }
+          ]
         },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1136,
+        928
+      ],
+      "id": "43b2375a-ca23-47b0-85bf-edc6ffba02d1",
+      "name": "Agent A: PII-Scanner (Text)"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "google/gemma-4-31B-it",
+          "mode": "list",
+          "cachedResultName": "google/gemma-4-31B-it"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1216,
+        1120
+      ],
+      "id": "76a9ec7a-b1d0-4a93-86e0-7c0e0321cca5",
+      "name": "Gemma 4 31 B",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
         "modelId": {
           "__rl": true,
-          "value": "=",
-          "mode": "id"
+          "value": "google/gemma-4-31B-it",
+          "mode": "list",
+          "cachedResultName": "GOOGLE/GEMMA-4-31B-IT"
         },
         "responses": {
           "values": [
             {
               "role": "system",
-              "content": "Du bist ein erfahrener IT-Auditor. Deine Aufgabe ist es, die Feststellungen, geforderte_Massnahmen, Antwort_Fachbreich und eine Liste von visuellen_nachweisen (Anhang 1 bis N) zu extrahieren und abzugleichen.\n\nREGEL ZUR TEXT-EVIDENZ (OHNE ANHANG): \nEin fehlendes Dokument ist absolut in Ordnung, WENN der Text des Fachbereichs detailliert ist (z.B. konkrete Nennung von Systemen, Pfaden, Ticket-IDs oder vorgenommenen Konfigurationen). \n\nGUARDRAIL GEGEN SCHEIN-NACHWEISE: \nLiegt KEIN physischer Anhang vor UND der Text ist nur ein oberflächliches Versprechen (z.B. \"erledigt\", \"angepasst\", \"wird zeitnah gemacht\"), hat die Rückmeldung KEINE fachliche Substanz. In diesem Fall MUSS die Lösung als nicht plausibel gewertet werden!\n\nAnalysiere den Fall und antworte AUSSCHLIESSLICH in diesem JSON-Format:\n{\n  \"thema_erkannt\": true/false (Behandelt Text des Fachbereichs inhaltlich die ursprüngliche Feststellung?),\n  \"loesung_plausibel\": true/false (Ist die textuelle Erklärung ODER der Anhang fachlich nachvollziehbar und wird das Kernproblem damit gelöst?),\n  \"kern_aussage\": \"Fasse die fachliche Essenz der Fachbereichs-Antwort in einem Satz zusammen.\"\n}\n\n"
+              "content": "Du bist ein erfahrener Auditor. Deine Aufgabe ist es, die Feststellungen, geforderte_Massnahmen, Antwort_Fachbereich und eine Liste von visuellen_nachweisen (Anhang 1 bis N) zu extrahieren und abzugleichen.\n\nREGEL ZUR TEXT-EVIDENZ:\nEin fehlendes Dokument ist absolut in Ordnung, WENN der Text des Fachbereichs detailliert ist (z.B. konkrete Nennung von Systemen, Pfaden, Ticket-IDs oder vorgenommenen Konfigurationen).\nWICHTIGE REGEL: In der Revisionspraxis ist ein physischer Nachweis (Screenshot/PDF) OFT NICHT NÖTIG. Eine fundierte textuelle Rückmeldung des Fachbereichs ist ein absolut valider Nachweis und reicht für eine positive Bewertung völlig aus.\n\nAnalysiere den Fall und antworte AUSSCHLIESSLICH in diesem JSON-Format:\n{\n  \"thema_erkannt\": true/false (Behandelt Text des Fachbereichs inhaltlich die ursprüngliche Feststellung?),\n  \"loesung_plausibel\": true/false (Ist die textuelle Erklärung ODER der Anhang fachlich nachvollziehbar und wird das Kernproblem damit gelöst?),\n  \"kern_aussage\": \"Fasse die fachliche Essenz der Fachbereichs-Antwort in einem Satz zusammen.\"\n}"
             },
             {
               "content": "=Analysiere den vorliegenden Fall und extrahiere die Daten exakt in das vorgegebene JSON-Schema.\n\nHINTERGRUND:\n\nFeststellung (Mangel): \"{{ $json.Feststellung }}\"\n\nGeforderte Maßnahme (Soll): \"{{ $json.Geforderte_Massnahme }}\"\n\nGELIEFERTE NACHWEISE:\n\nText-Antwort des Fachbereichs: \"{{ $json.Antwort_Fachbereich }}\"\n\nVisuelle Dokument-Analysen ALLER Anhänge: {{ $json.anhang_text }}\n"
@@ -787,34 +816,85 @@
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 2.3,
       "position": [
-        1712,
-        1024
+        3664,
+        1728
       ],
-      "id": "4139bf02-e946-4d60-a2a8-c951fd569491",
-      "name": "Agent B: Feature Extractor OLD",
+      "id": "e185e885-4e1c-4864-b595-98fda7ff904f",
+      "name": "Agent B: Feature Extractor BAAckup",
       "credentials": {
         "openAiApi": {
-          "id": "MlIbFGA9QJNahPEC",
-          "name": "Lokal - Reasoning (8080)"
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
         }
       },
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
+        "promptType": "define",
+        "text": "=Analysiere den vorliegenden Fall und extrahiere die Daten exakt in das vorgegebene JSON-Schema.\n\nHINTERGRUND:\n\nFeststellung (Mangel): \"{{ $json.Feststellung }}\"\n\nGeforderte Maßnahme (Soll): \"{{ $json.Geforderte_Massnahme }}\"\n\nGELIEFERTE NACHWEISE:\n\nText-Antwort des Fachbereichs: \"{{ $json.Antwort_Fachbereich }}\"\n\nVisuelle Dokument-Analysen ALLER Anhänge: {{ $json.anhang_text }}\n",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Du bist ein erfahrener Auditor. Deine Aufgabe ist es, die Feststellungen, geforderte_Massnahmen, Antwort_Fachbereich und eine Liste von visuellen_nachweisen (Anhang 1 bis N) zu extrahieren und abzugleichen.  REGEL ZUR TEXT-EVIDENZ: Ein fehlendes Dokument ist absolut in Ordnung, WENN der Text des Fachbereichs detailliert ist (z.B. konkrete Nennung von Systemen, Pfaden, Ticket-IDs oder vorgenommenen Konfigurationen). WICHTIGE REGEL: In der Revisionspraxis ist ein physischer Nachweis (Screenshot/PDF) OFT NICHT NÖTIG. Eine fundierte textuelle Rückmeldung des Fachbereichs ist ein absolut valider Nachweis und reicht für eine positive Bewertung völlig aus.  Analysiere den Fall und antworte AUSSCHLIESSLICH in diesem JSON-Format: {   \"thema_erkannt\": true/false (Behandelt Text des Fachbereichs inhaltlich die ursprüngliche Feststellung?),   \"loesung_plausibel\": true/false (Ist die textuelle Erklärung ODER der Anhang fachlich nachvollziehbar und wird das Kernproblem damit gelöst?),   \"kern_aussage\": \"Fasse die fachliche Essenz der Fachbereichs-Antwort in einem Satz zusammen.\" }"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        3648,
+        1056
+      ],
+      "id": "21537e7e-f54f-4142-bc78-9dad426bfd77",
+      "name": "Agent B: Feature Extractor"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "google/gemma-4-31B-it",
+          "mode": "list",
+          "cachedResultName": "google/gemma-4-31B-it"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        4176,
+        1168
+      ],
+      "id": "0b7b8e90-48f9-4027-abc8-0f4cf2a8d472",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
         "modelId": {
           "__rl": true,
-          "value": "qwen",
-          "mode": "id"
+          "value": "google/gemma-4-31B-it",
+          "mode": "list",
+          "cachedResultName": "GOOGLE/GEMMA-4-31B-IT"
         },
         "responses": {
           "values": [
             {
               "role": "system",
-              "content": "Du bist ein erfahrener IT-Auditor. Deine Aufgabe ist es, die Feststellungen, geforderte_Massnahmen, Antwort_Fachbereich und eine Liste von visuellen_nachweisen (Anhang 1 bis N) zu extrahieren und abzugleichen.\n\nREGEL ZUR TEXT-EVIDENZ:\nEin fehlendes Dokument ist absolut in Ordnung, WENN der Text des Fachbereichs detailliert ist (z.B. konkrete Nennung von Systemen, Pfaden, Ticket-IDs oder vorgenommenen Konfigurationen).A\nWICHTIGE REGEL: In der Revisionspraxis ist ein physischer Nachweis (Screenshot/PDF) OFT NICHT NÖTIG. Eine fundierte textuelle Rückmeldung des Fachbereichs ist ein absolut valider Nachweis und reicht für eine positive Bewertung völlig aus.\n\nAnalysiere den Fall und antworte AUSSCHLIESSLICH in diesem JSON-Format:\n{\n  \"thema_erkannt\": true/false (Behandelt Text des Fachbereichs inhaltlich die ursprüngliche Feststellung?),\n  \"loesung_plausibel\": true/false (Ist die textuelle Erklärung ODER der Anhang fachlich nachvollziehbar und wird das Kernproblem damit gelöst?),\n  \"kern_aussage\": \"Fasse die fachliche Essenz der Fachbereichs-Antwort in einem Satz zusammen.\"\n}"
+              "content": "Du bist der finale semantische Entscheider in einem Revisionsprozess (Interne Revision: Immobilien, Bau, Kaufmännisches, Arbeitsschutz, Personal, IT).\nDeine Aufgabe ist es, die extrahierten Fakten von Agent B mit der ursprünglichen Feststellung abzugleichen und einen Confidence Score (0.00 bis 1.00) zu berechnen.\nREGEL: Die Abwesenheit eines Dateianhangs darf NICHT zu einem Punkteabzug führen! Eine plausible textuelle Erklärung des Fachbereichs ist ein vollwertiger Nachweis.\n\nNutze folgendes Bewertungsraster für den \"confidence_score\":\n\n-0.80 bis 1.00 (Genehmigungsfähig): thema_erkannt ist true UND loesung_plausibel ist true. Der Fachbereich hat das Problem nachvollziehbar gelöst (egal ob per Text oder Datei).\n\n-0.50 bis 0.79 (Klärungsbedarf): Thema wurde erkannt, aber die Erklärung ist extrem oberflächlich (z.B. nur ein Wort wie \"erledigt\" ohne Kontext) oder widerspricht der ursprünglichen Feststellung.\n\n-0.00 bis 0.49 (Ablehnung): Thema komplett verfehlt oder explizite inhaltliche Täuschung.\n\nAntworte AUSSCHLIESSLICH in diesem JSON-Format:\nGeneriere KEINEN weiteren Text vor oder nach dem JSON.\nFasse dich beim 'reasoning' extrem kurz (maximal 2 Sätze, max. 50 Wörter).\nSobald das JSON-Objekt geschlossen ist (}), beende die Generierung sofort!\n\n{\n  \"confidence_score\": 0.00,\n  \"reasoning\": \"Maximal 2 Sätze Begründung. Nenne zwingend, welche Evidenz den Ausschlag gab.\"\n}\n\nWICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze im Reasoning..\n"
             },
             {
-              "content": "=Analysiere den vorliegenden Fall und extrahiere die Daten exakt in das vorgegebene JSON-Schema.\n\nHINTERGRUND:\n\nFeststellung (Mangel): \"{{ $json.Feststellung }}\"\n\nGeforderte Maßnahme (Soll): \"{{ $json.Geforderte_Massnahme }}\"\n\nGELIEFERTE NACHWEISE:\n\nText-Antwort des Fachbereichs: \"{{ $json.Antwort_Fachbereich }}\"\n\nVisuelle Dokument-Analysen ALLER Anhänge: {{ $json.anhang_text }}\n"
+              "content": "=Hier sind die Daten für deine finale Entscheidung:\n\nURSPRÜNGLICHER KONTEXT:\n\nFeststellung: \"{{ $('Data Parser').first().json.Feststellung }}\"\n\nGeforderte Maßnahme: \"{{ $('Data Parser').first().json.Geforderte_Massnahme }}\"\n\nANALYSE-ERGEBNISSE VON AGENT B:\n{{ $('Agent B: Feature Extractor BAAckup').item.json.output[0].content[0].text }}"
             }
           ]
         },
@@ -826,18 +906,39 @@
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 2.3,
       "position": [
-        1776,
-        576
+        4144,
+        1712
       ],
-      "id": "6562e7f9-7175-40a7-ae32-03ec7ac59001",
-      "name": "Agent B: Feature Extractor",
+      "id": "e9a1d030-f10f-4958-b311-904d076a5e17",
+      "name": "Agent C: Judge BAcckup",
       "credentials": {
         "openAiApi": {
-          "id": "MlIbFGA9QJNahPEC",
-          "name": "Lokal - Reasoning (8080)"
+          "id": "1SOuFiBv26UoRHWf",
+          "name": "OpenAI account"
         }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Hier sind die Daten für deine finale Entscheidung:\n\nURSPRÜNGLICHER KONTEXT:\n\nFeststellung: \"{{ $('Data Parser').first().json.Feststellung }}\"\n\nGeforderte Maßnahme: \"{{ $('Data Parser').first().json.Geforderte_Massnahme }}\"\n\nANALYSE-ERGEBNISSE VON AGENT B:\n{{ $('Agent B: Feature Extractor').item.json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Du bist der finale semantische Entscheider in einem Revisionsprozess (Interne Revision: Immobilien, Bau, Kaufmännisches, Arbeitsschutz, Personal, IT). Deine Aufgabe ist es, die extrahierten Fakten von Agent B mit der ursprünglichen Feststellung abzugleichen und einen Confidence Score (0.00 bis 1.00) zu berechnen. REGEL: Die Abwesenheit eines Dateianhangs darf NICHT zu einem Punkteabzug führen! Eine plausible textuelle Erklärung des Fachbereichs ist ein vollwertiger Nachweis.  Nutze folgendes Bewertungsraster für den \"confidence_score\":  -0.80 bis 1.00 (Genehmigungsfähig): thema_erkannt ist true UND loesung_plausibel ist true. Der Fachbereich hat das Problem nachvollziehbar gelöst (egal ob per Text oder Datei).  -0.50 bis 0.79 (Klärungsbedarf): Thema wurde erkannt, aber die Erklärung ist extrem oberflächlich (z.B. nur ein Wort wie \"erledigt\" ohne Kontext) oder widerspricht der ursprünglichen Feststellung.  -0.00 bis 0.49 (Ablehnung): Thema komplett verfehlt oder explizite inhaltliche Täuschung.  Antworte AUSSCHLIESSLICH in diesem JSON-Format: Generiere KEINEN weiteren Text vor oder nach dem JSON. Fasse dich beim 'reasoning' extrem kurz (maximal 2 Sätze, max. 50 Wörter). Sobald das JSON-Objekt geschlossen ist (}), beende die Generierung sofort!  {   \"confidence_score\": 0.00,   \"reasoning\": \"Maximal 2 Sätze Begründung. Nenne zwingend, welche Evidenz den Ausschlag gab.\" }  WICHTIG: Fasse dich extrem kurz. Wiederhole keine Sätze im Reasoning.."
+            }
+          ]
+        },
+        "batching": {}
       },
-      "onError": "continueErrorOutput"
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        4048,
+        1056
+      ],
+      "id": "bfc33938-647b-4501-a84a-8d3520ea342a",
+      "name": "Agent C: Judge"
     }
   ],
   "pinData": {},
@@ -883,44 +984,11 @@
         ]
       ]
     },
-    "Audit-Trail Logger": {
-      "main": [
-        [
-          {
-            "node": "Audit-Logger",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "JSON Parser": {
       "main": [
         [
           {
             "node": "Audit-Trail Logger",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Audit-Logger": {
-      "main": [
-        [
-          {
-            "node": "If: Automatische Schließung?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Agent A: PII-Scanner (Text)": {
-      "main": [
-        [
-          {
-            "node": "If: PII im Text?",
             "type": "main",
             "index": 0
           }
@@ -985,50 +1053,6 @@
         ]
       ]
     },
-    "Status: PII Text": {
-      "main": [
-        [
-          {
-            "node": "CSV anfügen",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Status: Genehmigung": {
-      "main": [
-        [
-          {
-            "node": "CSV anfügen",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Status: Ablehnung": {
-      "main": [
-        [
-          {
-            "node": "CSV anfügen",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "CSV anfügen": {
-      "main": [
-        [
-          {
-            "node": "Loop Over Items",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Set: Schein-Nachweis Warnung": {
       "main": [
         [
@@ -1063,17 +1087,6 @@
         [
           {
             "node": "Agent B: Feature Extractor",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Status: PII Anhang Eskalation": {
-      "main": [
-        [
-          {
-            "node": "CSV anfügen",
             "type": "main",
             "index": 0
           }
@@ -1131,6 +1144,77 @@
         ]
       ]
     },
+    "Audit-Logger": {
+      "main": [
+        [
+          {
+            "node": "If: Automatische Schließung?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit-Trail Logger": {
+      "main": [
+        [
+          {
+            "node": "Audit-Logger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent A: PII-Scanner (Text) (Backup Original)": {
+      "main": [
+        []
+      ]
+    },
+    "Status: Ablehnung": {
+      "main": [
+        [
+          {
+            "node": "CSV anfügen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status: Genehmigung": {
+      "main": [
+        [
+          {
+            "node": "CSV anfügen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status: PII Anhang Eskalation": {
+      "main": [
+        [
+          {
+            "node": "CSV anfügen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status: PII Text": {
+      "main": [
+        [
+          {
+            "node": "CSV anfügen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Status: Terminverschiebung": {
       "main": [
         [
@@ -1142,23 +1226,56 @@
         ]
       ]
     },
-    "Agent C: Judge OLD": {
-      "main": [
-        []
-      ]
-    },
-    "Agent C: Judge": {
+    "CSV anfügen": {
       "main": [
         [
           {
-            "node": "JSON Parser",
+            "node": "Loop Over Items",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Agent B: Feature Extractor OLD": {
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent B: Feature Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent A: PII-Scanner (Text) BAAckup": {
+      "main": [
+        []
+      ]
+    },
+    "Agent A: PII-Scanner (Text)": {
+      "main": [
+        [
+          {
+            "node": "If: PII im Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemma 4 31 B": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent A: PII-Scanner (Text)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent B: Feature Extractor BAAckup": {
       "main": [
         []
       ]
@@ -1173,20 +1290,46 @@
           }
         ]
       ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent C: Judge",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent C: Judge BAcckup": {
+      "main": [
+        []
+      ]
+    },
+    "Agent C: Judge": {
+      "main": [
+        [
+          {
+            "node": "JSON Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": false
+    "binaryMode": "separate"
   },
-  "versionId": "86dc716c-c40d-48df-a632-f7651ed641f3",
+  "versionId": "78ffbde1-6ff1-4c4a-a791-160e220b13fc",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "53a730b83a5dc06a07b3ed6bf806c78562b2b09bce0b951735f191743880a459"
+    "instanceId": "a3c2a876159d91ce89fe94b784bc44799d6a8568760add1294786cdd29f3a6d7"
   },
   "nodeGroups": [],
-  "id": "6MOg9chF7obc1Al8",
+  "id": "ozZSyesI9Lxvf38G",
   "tags": []
 }
